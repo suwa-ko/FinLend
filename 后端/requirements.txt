@@ -1,0 +1,12 @@
+fastapi>=0.115
+# 用普通版 uvicorn 而不是 uvicorn[standard]：standard 会多装 httptools 等需要编译的包，
+# 在很新的 Python 版本上容易装不上。课程 demo 不需要那些性能组件，普通版够用。
+uvicorn>=0.30
+sqlalchemy>=2.0
+alembic>=1.13
+pyjwt>=2.8
+bcrypt>=4.1
+python-multipart>=0.0.9
+pytest>=8.0
+httpx>=0.27
+alibabacloud-dypnsapi20170525==2.0.0

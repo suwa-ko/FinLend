@@ -20,7 +20,38 @@ Thumbs.db
 
 # Env
 .env
-.env.local
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secret
 
-# Rubbish
-/rubbish bin/
+# Local data and build packages
+*.db
+*.sqlite
+*.sqlite3
+*.apk
+*.aab
+
+# Local reports, presentation materials and historical notes
+/docs/
+/课程材料/
+/需求分析报告/
+/概要设计报告/
+/详细设计报告/
+/前端截图/
+/frontend前端/
+/前端/截图/
+/前端/交付说明-*.md
+/前端/.path-machine-backup.txt
+/后端/docs/
+/后端/samples/
+/数据库/
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.pdf
+*.rar

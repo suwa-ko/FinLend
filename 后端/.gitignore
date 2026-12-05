@@ -1,0 +1,20 @@
+# 虚拟环境（体积大，且每人电脑上自己生成）
+.venv/
+venv/
+
+# Python 运行产物
+__pycache__/
+*.py[cod]
+
+# 数据库文件：本地生成，不提交（每人自己跑迁移和 seed）
+loan.db
+*.sqlite3
+
+# 上传的测试图片
+uploads/
+
+# 测试缓存
+.pytest_cache/
+
+# 本地环境变量（密钥之类不许提交）
+.env
