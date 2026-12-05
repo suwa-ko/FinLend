@@ -1,5 +1,6 @@
 <script setup>
 import { useCompactLayout } from '@/utils/compactLayout'
+import { isAndroid } from '@/utils/client'
 import { onMounted, reactive, ref } from 'vue'
 import { messageApi } from '@/api'
 import { useMessageStore } from '@/stores/message'
@@ -65,8 +66,8 @@ onMounted(load)
 
 <template>
   <div>
-    <h2 class="page-title">站内消息</h2>
-    <p class="page-desc">
+    <h2 v-if="!isAndroid" class="page-title">站内消息</h2>
+    <p v-if="!isAndroid" class="page-desc">
       查看审批、放款、还款与逾期通知。
     </p>
 

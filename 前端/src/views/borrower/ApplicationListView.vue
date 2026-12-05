@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElDialog, ElDrawer, ElMessage } from 'element-plus'
 import { applicationApi, productApi } from '@/api'
 import { useSessionStore } from '@/stores/session'
 import { ApiError } from '@/utils/request'
@@ -16,6 +16,10 @@ const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const compact = useCompactLayout()
+const applicationForm = isAndroid ? ElDrawer : ElDialog
+const formOverlay = isAndroid
+  ? { direction: 'btt', size: 'auto', appendToBody: true, class: 'apply-sheet' }
+  : { width: '560px' }
 
 const list = ref([])
 const total = ref(0)
@@ -153,7 +157,7 @@ onMounted(() => {
 
 <template>
   <div>
-    <h2 class="page-title">我的借款申请</h2>
+    <h2 v-if="!isAndroid" class="page-title">我的借款申请</h2>
     <p class="page-desc">
       同一用户最多一笔待审核申请；只有待审核状态可撤销；审批通过后需在 72 小时内完成签约。
     </p>
@@ -228,12 +232,12 @@ onMounted(() => {
       </div>
     </template>
 
-    <el-dialog v-model="showApply" title="发起借款申请" width="560px" :close-on-click-modal="false">
+    <component :is="applicationForm" v-model="showApply" v-bind="formOverlay" title="发起借款申请" :close-on-click-modal="false">
       <div v-if="lastUnknown" class="unknown-banner">
         上次提交结果未知（可能已成功）。请先到「我的申请」查看是否已生成申请；若确认没有，可用相同内容再次提交（系统不会重复创建）。
       </div>
 
-      <el-form label-width="90px">
+      <el-form :label-position="isAndroid ? 'top' : undefined" :label-width="isAndroid ? undefined : '90px'">
         <el-form-item label="产品">
           <el-select v-model="applyForm.product_id" placeholder="选择产品" style="width: 100%">
             <el-option
@@ -281,7 +285,7 @@ onMounted(() => {
         <el-button @click="showApply = false">取消</el-button>
         <el-button type="primary" :loading="submitting" @click="submitApply">提交申请</el-button>
       </template>
-    </el-dialog>
+    </component>
   </div>
 </template>
 

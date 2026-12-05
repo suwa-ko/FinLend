@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import BrandIcon from '@/components/BrandIcon.vue'
 import { useSessionStore } from '@/stores/session'
 
 const session = useSessionStore()
@@ -27,6 +28,7 @@ async function handleLogout() {
   <el-container class="workspace-shell">
     <el-header class="topbar">
       <div class="brand">
+        <BrandIcon />
         <span class="logo">FinLend</span>
         <span class="tag">管理端</span>
       </div>

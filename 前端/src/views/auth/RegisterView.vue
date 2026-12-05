@@ -1,4 +1,6 @@
 <script setup>
+import BrandIcon from '@/components/BrandIcon.vue'
+import SliderCaptcha from '@/components/SliderCaptcha.vue'
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -12,9 +14,16 @@ const route = useRoute()
 const formRef = ref(null)
 const loading = ref(false)
 const sending = ref(false)
+const loadingCaptcha = ref(false)
+const showCaptcha = ref(false)
+const puzzle = ref(null)
+const captchaError = ref('')
+const busy = computed(() => loadingCaptcha.value || sending.value)
 const countdown = ref(0)
 const errorText = ref('')
 let timer = null
+let captchaPhone = ''
+let disposed = false
 
 const form = reactive({
   username: '',
@@ -55,15 +64,38 @@ const rules = {
 
 const canSend = computed(() => /^1[3-9]\d{9}$/.test(form.phone) && countdown.value === 0)
 
-async function sendCode() {
-  if (!canSend.value) {
-    ElMessage.warning('请先填写正确的手机号')
-    return
-  }
-  sending.value = true
-  errorText.value = ''
+async function refreshCaptcha() {
+  loadingCaptcha.value = true
+  puzzle.value = null
+  captchaError.value = ''
   try {
-    const data = await authApi.sendCode(form.phone)
+    puzzle.value = await authApi.captcha(captchaPhone)
+  } catch (e) {
+    captchaError.value = e instanceof ApiError ? e.message : '拼图加载失败，请重试'
+  } finally {
+    loadingCaptcha.value = false
+  }
+}
+
+function openCaptcha() {
+  if (!canSend.value || busy.value) return
+  captchaPhone = form.phone
+  errorText.value = ''
+  showCaptcha.value = true
+  refreshCaptcha()
+}
+
+async function sendCode(offset) {
+  if (!puzzle.value || busy.value) return
+  sending.value = true
+  try {
+    const data = await authApi.sendCode({
+      phone: captchaPhone,
+      challenge_id: puzzle.value.id,
+      offset
+    })
+    if (disposed) return
+    showCaptcha.value = false
     ElMessage.success(data.is_mock ? `演示验证码为 ${data.code}` : '短信发送请求已提交，请查收')
     countdown.value = data.retry_after ?? 60
     timer = setInterval(() => {
@@ -71,7 +103,8 @@ async function sendCode() {
       if (countdown.value <= 0) clearInterval(timer)
     }, 1000)
   } catch (e) {
-    errorText.value = e instanceof ApiError ? e.message : '验证码发送失败'
+    puzzle.value = null
+    captchaError.value = e instanceof ApiError ? e.message : '验证码发送失败，请重新验证'
   } finally {
     sending.value = false
   }
@@ -107,6 +140,7 @@ async function submit() {
 }
 
 onBeforeUnmount(() => {
+  disposed = true
   if (timer) clearInterval(timer)
 })
 
@@ -118,6 +152,7 @@ const redirect = computed(() => route.query.redirect)
   <div class="auth-page">
     <div class="auth-card">
       <div class="auth-head">
+        <BrandIcon :size="56" />
         <h1 class="auth-title">注册账号</h1>
         <p class="auth-sub muted">注册后需完成模拟实名才能申请借款</p>
       </div>
@@ -140,7 +175,7 @@ const redirect = computed(() => route.query.redirect)
         <el-form-item label="短信验证码" prop="code">
           <div class="code-row">
             <el-input v-model="form.code" placeholder="6 位数字" maxlength="6" inputmode="numeric" autocomplete="one-time-code" />
-            <el-button :disabled="!canSend" :loading="sending" @click="sendCode">
+            <el-button :disabled="!canSend" :loading="busy" @click="openCaptcha">
               {{ countdown > 0 ? `${countdown}s 后重发` : '获取验证码' }}
             </el-button>
           </div>
@@ -153,6 +188,25 @@ const redirect = computed(() => route.query.redirect)
         <router-link :to="{ path: '/login', query: { redirect } }">返回登录</router-link>
       </div>
     </div>
+    <el-dialog
+      v-model="showCaptcha"
+      title="滑块验证"
+      width="368px"
+      align-center
+      :close-on-click-modal="false"
+      :close-on-press-escape="!busy"
+      :show-close="!busy"
+    >
+      <p v-if="puzzle" class="captcha-hint">
+        {{ sending ? '正在验证并发送短信…' : '拖动滑块将拼图对齐缺口，通过后自动发送短信。' }}
+      </p>
+      <SliderCaptcha v-if="puzzle" :key="puzzle.id" :puzzle="puzzle" :busy="busy" @solve="sendCode" />
+      <p v-else-if="loadingCaptcha" role="status">正在加载拼图…</p>
+      <el-alert v-else-if="captchaError" :title="captchaError" type="error" show-icon :closable="false" />
+      <template #footer>
+        <el-button :disabled="busy" @click="refreshCaptcha">{{ puzzle ? '换一张' : '重新获取拼图' }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -201,4 +255,5 @@ const redirect = computed(() => route.query.redirect)
   margin-top: 16px;
   font-size: 13px;
 }
+.captcha-hint { margin: 0 0 12px; }
 </style>

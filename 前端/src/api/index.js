@@ -6,7 +6,8 @@ import { api, write } from '@/utils/request'
 
 // ============================ A01 认证 ============================
 export const authApi = {
-  sendCode: (phone) => api.post('/auth/code', { phone }),
+  captcha: (phone) => api.post('/auth/captcha', { phone }),
+  sendCode: (payload) => api.post('/auth/code', payload),
   register: (payload, idemKey) => write('post', '/auth/register', payload, idemKey),
   login: (payload) => api.post('/auth/login', payload),
   adminLogin: (payload) => api.post('/admin/auth/login', payload),

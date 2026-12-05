@@ -1,14 +1,18 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { UserFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { fileApi, userApi } from '@/api'
 import { useSessionStore } from '@/stores/session'
 import { useCompactLayout } from '@/utils/compactLayout'
+import { checkAppUpdate, isAndroid } from '@/utils/client'
 import { ApiError } from '@/utils/request'
 import { idempotencyKey, releaseIdempotencyKey } from '@/utils/idempotency'
 import { fmtMoney, maskCardNo, maskPhone } from '@/utils/format'
 
 const session = useSessionStore()
+const router = useRouter()
 const compact = useCompactLayout()
 
 const profileForm = reactive({ display_name: '' })
@@ -25,6 +29,11 @@ const addingCard = ref(false)
 const errorText = ref('')
 
 const profile = computed(() => session.profile)
+
+async function logout() {
+  await session.logout()
+  router.replace('/login')
+}
 
 function syncProfile() {
   if (profile.value) profileForm.display_name = profile.value.display_name || ''
@@ -183,16 +192,25 @@ onMounted(async () => {
 
 <template>
   <div>
-    <h2 class="page-title">资料与模拟实名</h2>
-    <p class="page-desc">
+    <h2 v-if="!isAndroid" class="page-title">资料与模拟实名</h2>
+    <p v-if="!isAndroid" class="page-desc">
       本页面所有身份信息均为虚构测试数据，图片为本人上传的测试证件图，系统仅做格式检查，<strong>不构成真实身份核验</strong>。
     </p>
 
     <el-alert v-if="errorText" :title="errorText" type="error" show-icon :closable="false" class="mb" />
 
     <div class="panel">
-      <h3 class="panel-title">账户资料</h3>
-      <el-descriptions :column="2" :direction="compact ? 'vertical' : 'horizontal'" border size="small">
+      <div v-if="isAndroid" class="app-profile-heading">
+        <el-icon class="app-profile-avatar" :size="24" aria-hidden="true"><UserFilled /></el-icon>
+        <div class="app-profile-name">
+          <h3>{{ session.displayName || '账户资料' }}</h3>
+          <p v-if="profile?.phone" class="muted">{{ maskPhone(profile.phone) }}</p>
+        </div>
+        <el-tag v-if="profile?.verified" type="success" size="small">已模拟实名</el-tag>
+        <el-tag v-else type="warning" size="small">未实名</el-tag>
+      </div>
+      <h3 v-else class="panel-title">账户资料</h3>
+      <el-descriptions v-if="!isAndroid" :column="2" :direction="compact ? 'vertical' : 'horizontal'" border size="small">
         <el-descriptions-item label="账号">{{ profile?.username }}</el-descriptions-item>
         <el-descriptions-item label="手机号">{{ maskPhone(profile?.phone) }}</el-descriptions-item>
         <el-descriptions-item label="实名状态">
@@ -210,21 +228,29 @@ onMounted(async () => {
         </el-descriptions-item>
       </el-descriptions>
 
-      <div class="profile-edit">
+      <div class="profile-edit" :class="{ 'app-profile-edit': isAndroid }">
         <el-input v-model="profileForm.display_name" placeholder="昵称" style="width: 220px" maxlength="30" />
         <el-button :loading="savingProfile" @click="saveProfile">保存昵称</el-button>
       </div>
     </div>
+
+    <section v-if="isAndroid" class="panel app-settings">
+      <h3 class="panel-title">设置</h3>
+      <button type="button" @click="checkAppUpdate">检查更新</button>
+      <button type="button" @click="logout">退出登录</button>
+    </section>
 
     <div class="panel">
       <h3 class="panel-title">
         模拟实名认证
         <span class="mock-badge">非真实核验</span>
       </h3>
+      <p v-if="isAndroid" class="muted">请使用虚构身份和测试证件图，系统仅检查格式。</p>
+      <p v-if="isAndroid && profile?.id_card_masked" class="muted">已核验测试证件 {{ profile.id_card_masked }}</p>
       <el-steps :active="profile?.verified ? 3 : idForm.file_id ? 1 : 0" align-center class="steps">
-        <el-step title="填写姓名与证件号" />
-        <el-step title="上传测试证件图" />
-        <el-step title="提交并通过格式检查" />
+        <el-step :title="isAndroid ? '填写资料' : '填写姓名与证件号'" />
+        <el-step :title="isAndroid ? '上传测试图' : '上传测试证件图'" />
+        <el-step :title="isAndroid ? '提交检查' : '提交并通过格式检查'" />
       </el-steps>
 
       <el-form :label-position="compact ? 'top' : 'right'" label-width="110px" class="id-form">
@@ -309,6 +335,50 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.app-profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.app-profile-avatar {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--finlend-primary);
+  background: var(--finlend-tint);
+}
+.app-profile-name { flex: 1; min-width: 0; }
+.app-profile-name h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.app-profile-name p { margin: 5px 0 0; font-size: 13px; }
+.app-profile-edit :deep(.el-input) { flex: 1; min-width: 0; }
+.app-settings .panel-title { margin-bottom: 4px; }
+.app-settings button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--finlend-text);
+  font: inherit;
+  cursor: pointer;
+}
+.app-settings button + button {
+  border-top: 1px solid var(--finlend-border);
+  color: #ab263c;
+}
+.app-settings button:first-of-type::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
 @media (max-width: 760px) {
   .profile-edit, .upload-row, .card-add { flex-wrap: wrap; }
   .id-form :deep(.el-input) { max-width: 100%; }

@@ -1,4 +1,5 @@
 <script setup>
+import BrandIcon from '@/components/BrandIcon.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -80,7 +81,8 @@ async function goAdmin() {
   <div class="auth-page">
     <div class="auth-card">
       <div class="auth-head">
-        <h1 class="auth-title">FinLend 借款人端</h1>
+        <BrandIcon :size="56" />
+        <h1 class="auth-title">{{ isAndroid ? 'FinLend' : 'FinLend 借款人端' }}</h1>
         <p class="auth-sub muted">课程演示平台 · 虚构身份与模拟资金</p>
       </div>
 
@@ -118,11 +120,14 @@ async function goAdmin() {
         <a v-else href="javascript:void(0)" @click="goAdmin">管理员入口</a>
       </div>
 
-      <el-divider>演示账号</el-divider>
-      <div class="demo-box muted">
-        <div>已实名借款人：{{ demo.username }} / {{ demo.password }}</div>
-        <el-button text type="primary" size="small" @click="fillDemo">一键填入</el-button>
-      </div>
+      <el-button v-if="isAndroid" class="app-demo" text type="primary" @click="fillDemo">使用演示账号</el-button>
+      <template v-else>
+        <el-divider>演示账号</el-divider>
+        <div class="demo-box muted">
+          <div>已实名借款人：{{ demo.username }} / {{ demo.password }}</div>
+          <el-button text type="primary" size="small" @click="fillDemo">一键填入</el-button>
+        </div>
+      </template>
     </div>
   </div>
 </template>
@@ -169,6 +174,7 @@ async function goAdmin() {
   margin-top: 16px;
   font-size: 13px;
 }
+.app-demo { width: 100%; margin-top: 14px; }
 .demo-box {
   font-size: 12px;
   line-height: 1.9;

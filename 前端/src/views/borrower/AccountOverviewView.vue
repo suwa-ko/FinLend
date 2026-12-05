@@ -7,6 +7,7 @@ import { fmtDateTime, fmtMoney } from '@/utils/format'
 import ErrorState from '@/components/ErrorState.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { useCompactLayout } from '@/utils/compactLayout'
+import { isAndroid } from '@/utils/client'
 
 const router = useRouter()
 const compact = useCompactLayout()
@@ -46,8 +47,8 @@ onMounted(load)
 
 <template>
   <div>
-    <h2 class="page-title">我的账户</h2>
-    <p class="page-desc">
+    <h2 v-if="!isAndroid" class="page-title">我的账户</h2>
+    <p v-if="!isAndroid" class="page-desc">
       查看模拟资金、授信占用和最近的入账与出账。
     </p>
 
@@ -135,7 +136,7 @@ onMounted(load)
         </div>
       </div>
 
-      <div class="panel">
+      <div v-if="!isAndroid" class="panel">
         <h3 class="panel-title">快捷入口</h3>
         <el-button @click="router.push('/applications')">查看我的申请</el-button>
         <el-button @click="router.push('/products')">继续借款</el-button>

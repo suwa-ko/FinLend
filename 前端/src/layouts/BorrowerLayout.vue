@@ -2,10 +2,12 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import AndroidBorrowerShell from '@/layouts/AndroidBorrowerShell.vue'
+import BrandIcon from '@/components/BrandIcon.vue'
 import { useSessionStore } from '@/stores/session'
 import { useMessageStore } from '@/stores/message'
 import { maskPhone } from '@/utils/format'
-import { checkAppUpdate, isAndroid } from '@/utils/client'
+import { isAndroid } from '@/utils/client'
 
 const session = useSessionStore()
 const messageStore = useMessageStore()
@@ -38,9 +40,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <el-container class="workspace-shell borrower-shell">
+  <AndroidBorrowerShell v-if="isAndroid" :unread="messageStore.unread">
+    <slot />
+  </AndroidBorrowerShell>
+  <el-container v-else class="workspace-shell borrower-shell">
     <el-header class="topbar">
       <div class="brand">
+        <BrandIcon />
         <span class="logo">FinLend</span>
         <span class="tag">借款人端</span>
       </div>
@@ -55,7 +61,6 @@ onBeforeUnmount(() => {
         </span>
         <el-tag v-if="session.isVerified" type="success" size="small" effect="plain">已模拟实名</el-tag>
         <el-tag v-else type="warning" size="small" effect="plain">未实名</el-tag>
-        <el-button v-if="isAndroid" text @click="checkAppUpdate">检查更新</el-button>
         <el-button text @click="handleLogout">退出</el-button>
       </div>
     </el-header>

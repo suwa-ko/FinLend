@@ -8,16 +8,23 @@ import { createAppRouter } from './router'
 import { isAndroid } from './utils/client'
 import { useSessionStore } from './stores/session'
 import './styles/main.css'
+import './styles/android.css'
 
 const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
 async function start() {
-  if (isAndroid) await useSessionStore(pinia).restore()
+  if (isAndroid) {
+    document.body.classList.add('android-app')
+    await useSessionStore(pinia).restore()
+  }
   const router = createAppRouter()
   app.use(router)
-  app.use(ElementPlus, { locale: zhCn })
+  app.use(ElementPlus, {
+    locale: zhCn,
+    ...(isAndroid ? { message: { placement: 'bottom', offset: 84, duration: 2000 } } : {})
+  })
   app.mount('#app')
   if (isAndroid) {
     await router.isReady()

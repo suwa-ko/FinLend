@@ -10,3 +10,4 @@ python-multipart>=0.0.9
 pytest>=8.0
 httpx>=0.27
 alibabacloud-dypnsapi20170525==2.0.0
+Pillow>=12

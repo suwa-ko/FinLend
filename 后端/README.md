@@ -71,7 +71,9 @@ alembic revision --autogenerate -m "说明这次改了什么"
 
 ## 短信注册
 
-Web 和安卓都通过 `POST /api/v1/auth/code` 申请验证码，通过 `POST /api/v1/auth/register` 提交注册。实发模式使用阿里云短信认证服务（PNVS）生成并核验验证码。验证码为 6 位数字，5 分钟有效，手机号间隔 60 秒可重发。发码接口另有单进程限额，每个 IP 10 分钟最多提交 5 次，整体每小时最多提交 30 次。
+Web 和安卓先通过 `POST /api/v1/auth/captcha` 获取本地滑块拼图，再把手机号、挑战 ID 和拼块位置一并提交给 `POST /api/v1/auth/code`。挑战与手机号绑定，120 秒内可提交一次。滑块状态和发码限额保存在后端进程内，部署时使用单个 Uvicorn worker。
+
+用户收到短信后通过 `POST /api/v1/auth/register` 提交注册。实发模式使用阿里云短信认证服务（PNVS）生成并核验 6 位数字验证码，5 分钟有效，手机号间隔 60 秒可重发。发码接口每个 IP 10 分钟最多提交 5 次，整体每小时最多提交 30 次。
 
 在 VPS 上安装 `requirements.txt` 中的依赖，并把以下变量设置到后端服务的环境里。使用 systemd 时，可将变量写入权限为 `600` 的环境文件，再通过服务的 `EnvironmentFile=` 引用该文件。
 
@@ -83,7 +85,7 @@ ALIBABA_CLOUD_ACCESS_KEY_ID=RAM用户的AccessKeyID
 ALIBABA_CLOUD_ACCESS_KEY_SECRET=RAM用户的AccessKeySecret
 ```
 
-RAM 用户仅需 `dypns:SendSmsVerifyCode` 和 `dypns:CheckSmsVerifyCode` 权限。AccessKey 只放在服务端。更新注册页后，从 Web 或安卓注册一条测试账号，检查短信送达、错误验证码显示和成功登录。两个客户端都复用注册接口，安卓安装包需要重新构建才能显示更新后的注册文案。
+RAM 用户仅需 `dypns:SendSmsVerifyCode` 和 `dypns:CheckSmsVerifyCode` 权限。AccessKey 只放在服务端。将后端与含滑块的 Web 构建、安卓安装包配套发布。旧版 APK 的注册用户需先更新才能获取注册短信。
 
 未配置模式时，短信注册保持关闭，既有账号仍可登录。`demo` 模式用于本地演示和自动测试，其注册验证码固定为 `888888`。旧的 `/api/auth/register` 及直接编辑手机号的接口仅在 `demo` 模式允许相应操作。
 

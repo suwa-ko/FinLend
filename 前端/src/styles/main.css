@@ -49,6 +49,10 @@ body {
   color: var(--finlend-muted);
 }
 
+.auth-head .brand-icon {
+  margin-bottom: 12px;
+}
+
 .page-title {
   margin: 0 0 6px;
   font-size: clamp(23px, 2.6vw, 30px);

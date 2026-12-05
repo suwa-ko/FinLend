@@ -13,10 +13,11 @@
  * 它不替代后端实现，也不作为验收证据。
  */
 import http from 'node:http'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 
 const PORT = Number(process.env.MOCK_PORT || 8301)
 const PREFIX = '/api/v1'
+const puzzles = new Map()
 
 // ------------------------------------------------------------------
 // 工具
@@ -429,8 +430,33 @@ async function handle(req, res, url) {
   }
 
   // ---------------- A01 认证 ----------------
+  if (path === '/auth/captcha' && method === 'POST') {
+    if (!/^1[3-9]\d{9}$/.test(body.phone || '')) return [422, fail('VALIDATION_ERROR', '手机号格式不正确')]
+    const now = Date.now()
+    for (const [id, puzzle] of puzzles) {
+      if (puzzle.expires <= now) puzzles.delete(id)
+    }
+    const id = randomUUID()
+    const x = randomInt(72, 254)
+    const top = 48
+    const svgData = (viewBox, content) =>
+      'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${content}</svg>`)
+    const scene = '<rect width="320" height="144" fill="#224a91"/><path d="M0 128 120 0h85L72 144H0zm164 16L300 0h20v144z" fill="#55b2b9"/><path d="M20 103h280v20H20z" fill="#e8ba5f"/>'
+    puzzles.set(id, { x, phone: body.phone, expires: now + 120_000 })
+    return [200, ok({
+      id, width: 320, height: 144, piece_size: 48, top,
+      background: svgData('0 0 320 144', scene + `<rect x="${x}" y="${top}" width="48" height="48" fill="#061830" opacity=".7"/>`),
+      piece: svgData(`${x} ${top} 48 48`, scene)
+    })]
+  }
+
   if (path === '/auth/code' && method === 'POST') {
-    if (!/^1\d{10}$/.test(body.phone || '')) return [422, fail('VALIDATION_ERROR', '手机号格式不正确')]
+    const puzzle = puzzles.get(body.challenge_id)
+    puzzles.delete(body.challenge_id)
+    if (!puzzle || puzzle.phone !== body.phone || puzzle.expires <= Date.now()
+      || !Number.isInteger(body.offset) || Math.abs(body.offset - puzzle.x) > 5) {
+      return [422, fail('VALIDATION_ERROR', '拼图未对齐或已失效，请换一张重试')]
+    }
     return [200, ok({ code: '888888', expires_in: 300, is_mock: true }, '演示验证码已生成')]
   }
 

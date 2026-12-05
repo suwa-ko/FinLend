@@ -8,6 +8,7 @@ import { idempotencyKey, releaseIdempotencyKey } from '@/utils/idempotency'
 import { fmtDate, fmtDateTime, fmtMoney, PLAN_STATUS, planStatusLabel } from '@/utils/format'
 import ErrorState from '@/components/ErrorState.vue'
 import { useCompactLayout } from '@/utils/compactLayout'
+import { isAndroid } from '@/utils/client'
 
 const route = useRoute()
 const router = useRouter()
@@ -157,7 +158,7 @@ onMounted(load)
 <template>
   <div>
     <div class="toolbar">
-      <el-button text @click="router.back()">← 返回</el-button>
+      <el-button v-if="!isAndroid" text @click="router.back()">← 返回</el-button>
       <div class="spacer" />
       <el-button text @click="load">刷新</el-button>
     </div>
@@ -165,7 +166,7 @@ onMounted(load)
     <ErrorState v-if="loadError" :message="loadError" @retry="load" />
 
     <div v-else v-loading="loading">
-      <h2 class="page-title">还款与结清</h2>
+      <h2 v-if="!isAndroid" class="page-title">还款与结清</h2>
       <p class="page-desc">
         普通还款一次结清最早到期的整期债务，不支持任意部分还款；提前还款仅支持整笔结清。
       </p>

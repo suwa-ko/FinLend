@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import { productApi } from '@/api'
 import { ApiError } from '@/utils/request'
 import { fmtNumber, fmtRate, repayTypeLabel } from '@/utils/format'
+import { isAndroid } from '@/utils/client'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 
@@ -102,15 +103,15 @@ onMounted(loadProducts)
 
 <template>
   <div>
-    <h2 class="page-title">贷款产品</h2>
-    <p class="page-desc">
+    <h2 class="page-title" :class="{ 'app-product-title': isAndroid }">{{ isAndroid ? '借款产品' : '贷款产品' }}</h2>
+    <p v-if="!isAndroid" class="page-desc">
       选择贷款产品，查看预计利息与逐期还款金额。
     </p>
 
     <ErrorState v-if="loadError" :message="loadError" @retry="loadProducts" />
 
     <div v-else class="product-layout">
-      <div v-loading="loading" class="product-grid" aria-label="贷款产品列表">
+      <div v-loading="loading" class="product-grid" :class="{ 'multiple-products': products.length > 1 }" aria-label="贷款产品列表">
         <button
           v-for="p in products"
           :key="p.id"
@@ -164,9 +165,9 @@ onMounted(loadProducts)
               提前结清费率 {{ fmtRate(selected.prepay_fee_rate, { digits: 2 }) }}
             </div>
           </el-form-item>
-          <el-form-item class="quote-wide">
-            <el-button type="primary" :loading="quoting" @click="runQuote">开始试算</el-button>
-            <el-button @click="goApply">去申请</el-button>
+          <el-form-item class="quote-wide quote-actions">
+            <el-button :type="isAndroid ? 'default' : 'primary'" :loading="quoting" @click="runQuote">开始试算</el-button>
+            <el-button :type="isAndroid ? 'primary' : 'default'" @click="goApply">去申请</el-button>
           </el-form-item>
         </el-form>
 
@@ -219,6 +220,7 @@ onMounted(loadProducts)
 </template>
 
 <style scoped>
+.app-product-title { margin-bottom: 14px; }
 .product-layout {
   display: grid;
   grid-template-columns: minmax(228px, 290px) minmax(0, 1fr);

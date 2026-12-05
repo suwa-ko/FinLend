@@ -24,7 +24,7 @@ from app.models.web import IdentityFile, SimulatedCard
 from app.schemas.blacklist import BlacklistCreate
 from app.schemas.profile import ProfileUpdate, VerifyRequest
 from app.schemas.user import LoginRequest, RefreshTokenIn, RegisterRequest
-from app.services import sms
+from app.services import slider, sms
 from app.services.blacklist import is_blacklisted
 
 router = APIRouter(prefix="/api/v1", tags=["Web 基础功能"])
@@ -42,8 +42,20 @@ class Signup(RegisterRequest, Phone):
     code: str = Field(pattern=r"^[0-9]{6}$")
 
 
+class SignupCode(Phone):
+    challenge_id: str = Field(pattern=r"^[A-Za-z0-9_-]{32}$")
+    offset: int = Field(strict=True, ge=0, le=slider.WIDTH - slider.PIECE)
+
+
+@router.post("/auth/captcha")
+def issue_signup_captcha(payload: Phone, request: Request):
+    sms.require_available()
+    return ok(slider.issue(payload.phone, request.client.host if request.client else "unknown"))
+
+
 @router.post("/auth/code")
-def send_signup_code(payload: Phone, request: Request):
+def send_signup_code(payload: SignupCode, request: Request):
+    slider.consume(payload.phone, payload.challenge_id, payload.offset)
     return ok(sms.send_code(payload.phone, request.client.host if request.client else "unknown"))
 
 

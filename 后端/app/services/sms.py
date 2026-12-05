@@ -36,7 +36,9 @@ def _ali_client() -> Client:
     ))
 
 
-def _require_config():
+def require_available():
+    if config.SMS_MODE == "demo":
+        return
     if config.SMS_MODE != "aliyun" or not all((
         config.SMS_SIGN_NAME, config.SMS_ACCESS_KEY_ID, config.SMS_ACCESS_KEY_SECRET,
     )):
@@ -67,7 +69,7 @@ def send_code(phone: str, ip: str) -> dict:
     if config.SMS_MODE == "demo":
         return {"is_mock": True, "code": DEMO_CODE, "retry_after": RESEND_INTERVAL}
 
-    _require_config()
+    require_available()
     _limit_send(ip)
     request = SendSmsVerifyCodeRequest(
         phone_number=phone,
@@ -100,7 +102,7 @@ def verify_code(phone: str, code: str):
             raise HTTPException(422, "验证码错误")
         return
 
-    _require_config()
+    require_available()
     request = CheckSmsVerifyCodeRequest(phone_number=phone, country_code="86", verify_code=code)
     try:
         body = _ali_client().check_sms_verify_code_with_options(

@@ -1,4 +1,5 @@
 <script setup>
+import BrandIcon from '@/components/BrandIcon.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -63,6 +64,7 @@ function fillDemo() {
   <div class="auth-page">
     <div class="auth-card">
       <div class="auth-head">
+        <BrandIcon :size="56" />
         <h1 class="auth-title">FinLend 管理端</h1>
         <p class="auth-sub muted">管理员独立入口 · 公开用户登录不能签发管理权限</p>
       </div>

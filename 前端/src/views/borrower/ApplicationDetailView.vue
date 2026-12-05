@@ -16,6 +16,7 @@ import {
 } from '@/utils/format'
 import ErrorState from '@/components/ErrorState.vue'
 import { useCompactLayout } from '@/utils/compactLayout'
+import { isAndroid } from '@/utils/client'
 
 const route = useRoute()
 const router = useRouter()
@@ -115,7 +116,7 @@ onBeforeUnmount(() => {
 <template>
   <div>
     <div class="toolbar">
-      <el-button text @click="router.back()">← 返回</el-button>
+      <el-button v-if="!isAndroid" text @click="router.back()">← 返回</el-button>
       <div class="spacer" />
       <el-button text @click="load">刷新</el-button>
     </div>
@@ -124,11 +125,14 @@ onBeforeUnmount(() => {
 
     <div v-else v-loading="loading">
       <template v-if="app">
-        <h2 class="page-title">
+        <h2 v-if="!isAndroid" class="page-title">
           申请详情
           <el-tag :type="statusType(app.status)" size="small" class="head-tag">{{ statusLabel(app.status) }}</el-tag>
         </h2>
-        <p class="page-desc">申请编号 {{ app.apply_no }} · 提交于 {{ fmtDateTime(app.created_at) }}</p>
+        <p class="page-desc">
+          <el-tag v-if="isAndroid" :type="statusType(app.status)" size="small">{{ statusLabel(app.status) }}</el-tag>
+          申请编号 {{ app.apply_no }} · 提交于 {{ fmtDateTime(app.created_at) }}
+        </p>
 
         <el-alert v-if="actionError" :title="actionError" type="error" show-icon :closable="false" class="mb" />
 
