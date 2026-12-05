@@ -122,7 +122,7 @@ const routes = [
 /** 创建路由时绑定守卫 */
 export function createAppRouter() {
   const router = createRouter({
-    history: isAndroid ? createWebHashHistory('/mobile/index.html') : createWebHistory(),
+    history: isAndroid ? createWebHashHistory(`${import.meta.env.BASE_URL}index.html`) : createWebHistory(),
     routes,
     scrollBehavior: () => ({ top: 0 })
   })

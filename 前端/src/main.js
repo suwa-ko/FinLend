@@ -15,8 +15,16 @@ const pinia = createPinia()
 app.use(pinia)
 async function start() {
   if (isAndroid) await useSessionStore(pinia).restore()
-  app.use(createAppRouter())
+  const router = createAppRouter()
+  app.use(router)
   app.use(ElementPlus, { locale: zhCn })
   app.mount('#app')
+  if (isAndroid) {
+    await router.isReady()
+    window.FinLendStartup?.ready()
+  }
 }
-start()
+start().catch(error => {
+  if (isAndroid) window.FinLendStartup?.failed()
+  else console.error(error)
+})

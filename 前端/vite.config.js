@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 
 // FinLend Web 前端构建配置
 export default defineConfig(({ mode }) => ({
-  base: mode === 'android' ? '/mobile/' : '/',
+  base: mode === 'android' ? process.env.VITE_ANDROID_ASSET_BASE || '/mobile/' : '/',
   plugins: [vue()],
   resolve: {
     alias: {
@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     outDir: 'dist',
+    target: mode === 'android' ? 'chrome80' : undefined,
+    rolldownOptions: mode === 'android' ? { output: { codeSplitting: false } } : undefined,
     chunkSizeWarningLimit: 1500
   }
 }))
